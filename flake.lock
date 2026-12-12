@@ -25,16 +25,16 @@
     "s3ql-source": {
       "flake": false,
       "locked": {
-        "lastModified": 1784813262,
-        "narHash": "sha256-YPp/QN5oYyTzYLfb7KJGsvEF7wTt94XwuYCjCOF3cos=",
+        "lastModified": 1795771107,
+        "narHash": "sha256-a8RzQGjw2b+BfO62WeZHRkMJDOcEP9v9nZ/T5RdsjjY=",
         "owner": "s3ql",
         "repo": "s3ql",
-        "rev": "0ffd787f76515d57efa03d3f65526c221852df90",
+        "rev": "af0d59ea08cde87b4bee56e7f04be29cd59ac33d",
         "type": "github"
       },
       "original": {
         "owner": "s3ql",
-        "ref": "s3ql-6.3.0",
+        "ref": "af0d59ea08cde87b4bee56e7f04be29cd59ac33d",
         "repo": "s3ql",
         "type": "github"
       }

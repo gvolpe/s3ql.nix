@@ -4,8 +4,10 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     s3ql-source = {
+      #url = "github:s3ql/s3ql?ref=s3ql-6.3.0";
+      # https://github.com/s3ql/s3ql/pull/476
+      url = "github:s3ql/s3ql?ref=af0d59ea08cde87b4bee56e7f04be29cd59ac33d";
       flake = false;
-      url = "github:s3ql/s3ql?ref=s3ql-6.3.0";
     };
   };
 
