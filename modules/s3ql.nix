@@ -131,23 +131,13 @@ let
 
   maintenanceFsckScript = pkgs.writeShellApplication {
     name = "s3ql-fsck";
-    runtimeInputs = with pkgs; [ coreutils findutils s3ql systemd util-linux ];
+    runtimeInputs = with pkgs; [ s3ql systemd util-linux ];
     text = ''
-      stamp_dir="${cfg.settings.fsck.directory}"
-      stamp="$stamp_dir/fsck-$(date +%Y-%m)"
-
       unit_busy() {
         local state
         state=$(systemctl show --property=ActiveState --value "$1" 2>/dev/null || true)
         [ "$state" = active ] || [ "$state" = activating ]
       }
-
-      mkdir -p "$stamp_dir"
-
-      if [ -e "$stamp" ]; then
-        echo "S3QL fsck already completed for this calendar month."
-        exit 0
-      fi
 
       set -- ${lib.escapeShellArgs cfg.settings.fsck.skipIfUnitsActive}
 
@@ -168,25 +158,15 @@ let
         exit 1
       fi
 
-      fsck_status=0
-
-      fsck.s3ql \
+      # S3QL tracks the last actual check and decides when a full scan is due.
+      exec fsck.s3ql \
         --authfile ${authfile} \
         --batch \
         --cachedir ${cfg.settings.cache.directory} \
         --max-connections ${toString cfg.settings.connections} \
         --max-threads ${toString cfg.settings.threads} \
         --log syslog \
-        ${cfg.settings.bucket.url} || fsck_status=$?
-
-      if [ "$fsck_status" -ne 0 ] && [ "$fsck_status" -ne 128 ]; then
-        exit "$fsck_status"
-      fi
-
-      touch "$stamp"
-      find "$stamp_dir" -maxdepth 1 -name 'fsck-????-??' -type f -mtime +370 -delete
-
-      exit "$fsck_status"
+        ${cfg.settings.bucket.url}
     '';
   };
 
@@ -297,16 +277,11 @@ in
         type = lib.types.int;
       };
       fsck = {
-        enable = lib.mkEnableOption "Suggested monthly S3QL filesystem checks";
+        enable = lib.mkEnableOption "Periodic S3QL filesystem checks";
         schedule = lib.mkOption {
-          description = "The systemd OnCalendar schedule for monthly fsck runs";
-          default = "*-*-01..07 02:30:00";
+          description = "The systemd OnCalendar schedule for fsck attempts; S3QL decides whether a full scan is due";
+          default = "*-*-* 02:30:00";
           type = lib.types.str;
-        };
-        directory = lib.mkOption {
-          description = "Directory used to store monthly successful fsck stamps";
-          default = "/var/lib/s3ql";
-          type = lib.types.path;
         };
         skipIfUnitsActive = lib.mkOption {
           description = "Systemd units that should defer a scheduled fsck while active or activating";
@@ -418,7 +393,7 @@ in
       };
     } // lib.optionalAttrs cfg.settings.fsck.enable {
       s3ql-fsck = {
-        description = "Monthly S3QL filesystem check";
+        description = "Periodic S3QL filesystem check";
 
         requires = [ "network-online.target" authService ];
         after = [ "network-online.target" authService ];
@@ -436,7 +411,7 @@ in
     };
 
     systemd.timers.s3ql-fsck = lib.mkIf cfg.settings.fsck.enable {
-      description = "Monthly S3QL filesystem check timer";
+      description = "Periodic S3QL filesystem check timer";
       wantedBy = [ "timers.target" ];
       timerConfig = {
         OnCalendar = cfg.settings.fsck.schedule;

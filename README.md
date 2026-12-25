@@ -55,7 +55,7 @@ Use the module options in your NixOS configuration, e.g.
       };
       fsck = {
         enable = true;
-        schedule = "*-*-01..07 02:30:00";
+        schedule = "*-*-* 02:30:00";
         skipIfUnitsActive = [
           "borgbackup-job-media.service"
           "s3-replica.service"
@@ -68,7 +68,7 @@ Use the module options in your NixOS configuration, e.g.
 
 Set `settings.backendOptions` for S3QL backend-specific authinfo2 options. For S3-compatible V4 backends, this is where values such as `sig-region=nbg1` belong.
 
-The monthly `s3ql-fsck.service` is opt-in. It writes a stamp under `settings.fsck.directory`, skips if any configured `skipIfUnitsActive` unit is still active or activating, stops `s3ql-mount.service`, verifies the mountpoint is unmounted, and then runs `fsck.s3ql` without `--force-remote`.
+The periodic `s3ql-fsck.service` is opt-in, as S3QL tracks its own successful check. The timer defaults to a daily attempt at `02:30` local time. Each attempt skips if any configured `skipIfUnitsActive` unit is still active or activating, stops `s3ql-mount.service`, verifies the mountpoint is unmounted, and runs `fsck.s3ql` without `--force` or `--force-remote`.
 
 This practice is [recommended upstream](https://github.com/s3ql/s3ql/blob/b285b820711fadc120e0205619ae5ab7b5e67a96/src/s3ql/mount.py#L601). Without it, you may see this warning in your logs when mounting your S3QL filesystem.
 
